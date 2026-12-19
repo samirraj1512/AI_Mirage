@@ -1,0 +1,6 @@
+chromadb
+sentence-transformers
+groq
+google-generativeai
+pandas
+python-dotenv

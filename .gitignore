@@ -1,0 +1,27 @@
+# Environment variables
+.env
+
+# Virtual Environment
+venv/
+
+# Python cache and compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Application Data (Saves and Memory)
+/saves/
+/data/
+/memory/data/
+
+# IDE and Editor configuration
+.vscode/
+.idea/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
