@@ -14,7 +14,7 @@ Run the deterministic, offline regression tests with:
 python -m unittest discover -s tests -v
 ```
 
-These tests use fakes and cover the recent-memory retrieval boundary, save/load turn restoration, and safety-response handling. They do not evaluate model quality or require API keys.
+These tests use fakes and cover memory boundaries, campaign isolation, save/load behavior, and safety-response handling. They do not evaluate model quality or require API keys.
 
 Historical gameplay and summary snapshots are available in `test_results/`. They are examples, not a reproducible benchmark or proof of accuracy.
 

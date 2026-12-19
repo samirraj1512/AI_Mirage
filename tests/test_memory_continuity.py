@@ -26,6 +26,70 @@ def stub_module(name, **attributes):
 
 
 class MemoryContinuityTests(unittest.TestCase):
+    def test_save_preserves_previous_state_on_write_or_replace_failure(self):
+        module = import_with_stubs('core.game_loop', {
+            'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=object),
+            'llm.groq_client': stub_module('llm.groq_client', GroqClient=object),
+            'llm.google_client': stub_module('llm.google_client', GoogleClient=object),
+            'dotenv': stub_module('dotenv', load_dotenv=lambda: None),
+        })
+        game = module.GameLoop.__new__(module.GameLoop)
+        game.story_id = 'adventure'
+        game.turn_count = 2
+        game.quest_log = {'active': {}, 'completed': []}
+        game.persona = 'hero'
+        game.memory = Mock()
+        game.memory.working_memory.history = deque([{'player': 'look', 'dm': 'a door'}])
+
+        def fail_during_write(state, file, **kwargs):
+            file.write('{partial')
+            raise OSError('write failed')
+
+        with tempfile.TemporaryDirectory() as directory:
+            original_dir = os.getcwd()
+            try:
+                os.chdir(directory)
+                save_dir = Path('saves/adventure')
+                save_dir.mkdir(parents=True)
+                state_path = save_dir / 'game_state.json'
+                state_path.write_text('{"old": true}', encoding='utf-8')
+                with patch.object(module.json, 'dump', side_effect=fail_during_write):
+                    with self.assertRaises(OSError):
+                        game._save_game_state()
+                self.assertEqual(json.loads(state_path.read_text(encoding='utf-8')), {'old': True})
+                with patch.object(module.os, 'replace', side_effect=OSError('replace failed')):
+                    with self.assertRaises(OSError):
+                        game._save_game_state()
+                self.assertEqual(json.loads(state_path.read_text(encoding='utf-8')), {'old': True})
+                self.assertEqual(sorted(p.name for p in save_dir.iterdir()), ['game_state.json'])
+                game._save_game_state()
+                saved = json.loads(state_path.read_text(encoding='utf-8'))
+                self.assertEqual(saved['turn_count'], 2)
+                self.assertEqual(saved['working_memory_history'][0]['player'], 'look')
+                self.assertEqual(sorted(p.name for p in save_dir.iterdir()), ['game_state.json'])
+            finally:
+                os.chdir(original_dir)
+
+    def test_load_rejects_non_numeric_choice(self):
+        manager_factory = Mock()
+        module = import_with_stubs('core.game_loop', {
+            'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=manager_factory),
+            'llm.groq_client': stub_module('llm.groq_client', GroqClient=object),
+            'llm.google_client': stub_module('llm.google_client', GoogleClient=object),
+            'dotenv': stub_module('dotenv', load_dotenv=lambda: None),
+        })
+        game = module.GameLoop.__new__(module.GameLoop)
+        with tempfile.TemporaryDirectory() as directory:
+            original_dir = os.getcwd()
+            try:
+                os.chdir(directory)
+                Path('saves/adventure').mkdir(parents=True)
+                with patch('builtins.input', return_value='not a number'):
+                    self.assertFalse(game._load_existing_game())
+                manager_factory.assert_not_called()
+            finally:
+                os.chdir(original_dir)
+
     def test_new_game_protects_existing_saves_and_resets_quests(self):
         manager_factory = Mock()
         module = import_with_stubs('core.game_loop', {

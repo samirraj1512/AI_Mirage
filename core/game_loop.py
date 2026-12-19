@@ -3,6 +3,7 @@ import re
 import logging
 from pathlib import Path
 import os
+import tempfile
 from collections import deque
 from dotenv import load_dotenv
 load_dotenv()
@@ -53,9 +54,21 @@ class GameLoop:
             # Convert the deque to a list to save it as JSON
             "working_memory_history": list(self.memory.working_memory.history) #
         }
-        save_path = f"saves/{self.story_id}/game_state.json"
-        with open(save_path, 'w') as f:
-            json.dump(state, f, indent=4) #
+        save_path = Path('saves') / self.story_id / 'game_state.json'
+        temp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode='w', encoding='utf-8', dir=save_path.parent,
+                prefix='.game_state_', suffix='.tmp', delete=False,
+            ) as temp_file:
+                temp_path = Path(temp_file.name)
+                json.dump(state, temp_file, indent=4)
+                temp_file.flush()
+                os.fsync(temp_file.fileno())
+            os.replace(temp_path, save_path)
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
         # self.logger.info("Game state for '%s' saved successfully.", self.story_id)
         print(f"[Game Loop] Game state for '{self.story_id}' saved.")
 
@@ -98,11 +111,18 @@ class GameLoop:
 
         # List all available story_ids
         available_saves = [d for d in os.listdir(saves_dir) if os.path.isdir(os.path.join(saves_dir, d))]
+        if not available_saves:
+            print("No saved games found.")
+            return False
         print("Available saves:")
         for i, story_id in enumerate(available_saves):
             print(f"{i + 1}: {story_id}")
 
-        choice = int(input("Choose a game to load: ")) - 1
+        try:
+            choice = int(input("Choose a game to load: ")) - 1
+        except ValueError:
+            print("Invalid choice.")
+            return False
         if 0 <= choice < len(available_saves):
             self.story_id = available_saves[choice] #
             
@@ -118,7 +138,7 @@ class GameLoop:
 
             # Load game_state.json and restore variables
             state_path = f"{save_path}/game_state.json"
-            with open(state_path, 'r') as f:
+            with open(state_path, 'r', encoding='utf-8') as f:
                 state = json.load(f) #
             
             self.turn_count = state['turn_count'] #
