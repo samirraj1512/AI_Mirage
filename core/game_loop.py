@@ -256,12 +256,14 @@ Task: Check if there is unsafe content in the text below.
             model="meta-llama/Llama-Guard-4-12b"
         )
         
-        # The model's output is simple: "safe" or "unsafe".
-        if "unsafe" in response.lower():
-            self.logger.warning("Llama Guard detected unsafe content. Response: %s", response)
-            return False
-        self.logger.info("Safety check passed.")
-        return True
+        # Only an explicit safe verdict may pass. Provider errors and malformed
+        # responses are not safety verdicts and must not be treated as safe.
+        verdict = response.strip().splitlines()[0].strip().lower() if response and response.strip() else ""
+        if verdict == "safe":
+            self.logger.info("Safety check passed.")
+            return True
+        self.logger.warning("Safety check rejected or could not classify the text.")
+        return False
     
     def _extract_events_from_turn(self, player_input: str, dm_output: str, max_retries: int = 1) -> list:
         """

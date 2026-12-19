@@ -26,6 +26,26 @@ def stub_module(name, **attributes):
 
 
 class MemoryContinuityTests(unittest.TestCase):
+    def test_safety_check_requires_explicit_safe_verdict(self):
+        module = import_with_stubs('core.game_loop', {
+            'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=object),
+            'llm.groq_client': stub_module('llm.groq_client', GroqClient=object),
+            'llm.google_client': stub_module('llm.google_client', GoogleClient=object),
+            'dotenv': stub_module('dotenv', load_dotenv=lambda: None),
+        })
+        game = module.GameLoop.__new__(module.GameLoop)
+        game.logger = Mock()
+        game.groq_llm = Mock()
+        cases = {
+            'safe': True, ' SAFE\n': True, 'unsafe\nS1': False,
+            'Error during Groq API call: unavailable': False,
+            '': False, 'not sure': False, 'safely processed': False,
+        }
+        for response, expected in cases.items():
+            with self.subTest(response=response):
+                game.groq_llm.generate.return_value = response
+                self.assertEqual(game._check_safety('test input'), expected)
+
     def test_unsafe_generated_response_is_saved_without_extracted_events(self):
         module = import_with_stubs('core.game_loop', {
             'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=object),
