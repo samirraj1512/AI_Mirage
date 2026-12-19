@@ -61,12 +61,21 @@ class GameLoop:
 
     def _start_new_game(self):
         """Handles the logic for starting a new game."""
-        self.story_id = input("Enter a unique ID for your new story (e.g., dragon_quest_123): ") #
-        
-        # Create folder structure
-        save_path = f"saves/{self.story_id}"
-        db_path = f"{save_path}/data" #
-        Path(db_path).mkdir(parents=True, exist_ok=True)
+        story_id = input("Enter a unique ID for your new story (e.g., dragon_quest_123): ")
+        reserved_name = re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", story_id, re.IGNORECASE)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", story_id) or reserved_name:
+            print("Use 1-80 letters, numbers, underscores or hyphens, starting with a letter or number; reserved names are not allowed.")
+            return False
+
+        save_path = Path('saves') / story_id
+        try:
+            save_path.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            print("A game with that ID already exists. Choose another ID or load it.")
+            return False
+
+        self.story_id = story_id
+        db_path = str(save_path / 'data')
         summary_path = f"{save_path}/summary.txt" #
 
         # Initialize MemoryManager with new paths
@@ -76,6 +85,7 @@ class GameLoop:
             summary_file_path=summary_path
         )
         self.turn_count = 1 
+        self.quest_log = {"active": {}, "completed": []}
         self._setup_game_theme() # Proceed with theme selection
         return True
 

@@ -26,6 +26,41 @@ def stub_module(name, **attributes):
 
 
 class MemoryContinuityTests(unittest.TestCase):
+    def test_new_game_protects_existing_saves_and_resets_quests(self):
+        manager_factory = Mock()
+        module = import_with_stubs('core.game_loop', {
+            'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=manager_factory),
+            'llm.groq_client': stub_module('llm.groq_client', GroqClient=object),
+            'llm.google_client': stub_module('llm.google_client', GoogleClient=object),
+            'dotenv': stub_module('dotenv', load_dotenv=lambda: None),
+        })
+        game = module.GameLoop.__new__(module.GameLoop)
+        game.groq_llm = Mock()
+        game.story_id = 'previous'
+        game.quest_log = {'active': {'old': 'quest'}, 'completed': ['old']}
+        game._setup_game_theme = Mock()
+        with tempfile.TemporaryDirectory() as directory:
+            original_dir = os.getcwd()
+            try:
+                os.chdir(directory)
+                existing = Path('saves/existing')
+                existing.mkdir(parents=True)
+                state = existing / 'game_state.json'
+                state.write_text('original save', encoding='utf-8')
+                for story_id in ('existing', '../outside', '', 'CON'):
+                    with self.subTest(story_id=story_id), patch('builtins.input', return_value=story_id):
+                        self.assertFalse(game._start_new_game())
+                self.assertEqual(state.read_text(encoding='utf-8'), 'original save')
+                self.assertEqual(game.story_id, 'previous')
+                manager_factory.assert_not_called()
+                with patch('builtins.input', return_value='new_story'):
+                    self.assertTrue(game._start_new_game())
+                self.assertTrue(Path('saves/new_story').is_dir())
+                self.assertEqual(game.quest_log, {'active': {}, 'completed': []})
+                self.assertEqual(game.turn_count, 1)
+            finally:
+                os.chdir(original_dir)
+
     def test_safety_check_requires_explicit_safe_verdict(self):
         module = import_with_stubs('core.game_loop', {
             'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=object),
