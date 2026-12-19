@@ -20,7 +20,9 @@ Historical gameplay and summary snapshots are available in `test_results/`. They
 
 ### Local story recall check
 
-Run `python evaluation/recall.py` for a word-overlap baseline on a small fictional story. To also run the project's `all-MiniLM-L6-v2` embedding model locally on CPU, install `sentence-transformers` and run `python evaluation/recall.py --semantic`. The first semantic run downloads the free model into an ignored project cache unless `HF_HOME` is already set; it does not call a paid model API. After downloading, add `--offline` to avoid network requests. Each result lists retrieved event IDs and their text. See [the recorded run](evaluation/RESULTS.md) for the setup and limitations. The fixture tests retrieval only, not generated answers or full-game performance.
+Run `python evaluation/recall.py` for a word-overlap baseline on a small fictional story. To also run the project's `all-MiniLM-L6-v2` embedding model locally on CPU, install `sentence-transformers` and run `python evaluation/recall.py --semantic`. The first semantic run downloads the free model into an ignored project cache unless `HF_HOME` is already set; it does not call a paid model API. After downloading, add `--offline` to avoid network requests. Use `--diagnose --offline` to compare several distance cutoffs and query inputs. Each result lists retrieved event IDs and their text. See [the recorded run](evaluation/RESULTS.md) for the setup and limitations. The fixture tests retrieval only, not generated answers or full-game performance.
+
+An experimental free local generator can be checked with `python evaluation/local_model_probe.py` after installing `torch` and `transformers`; add `--offline` after its first model download. This is a gate probe, not a local gameplay mode. The recorded small-model run could generate a scene but did not pass the game's safety-check format.
 
 **[Browse the Test Results Directory](./test_results/)**
 

@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 from collections import Counter
+from functools import lru_cache
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +46,8 @@ def semantic_ranker(events):
                                 revision=MODEL_REVISION, device='cpu')
     vectors = model.encode([event['summary'] for event in events], normalize_embeddings=False)
 
-    def rank(query):
+    @lru_cache(maxsize=None)
+    def distances(query):
         query_vector = model.encode([query], normalize_embeddings=False)[0]
         candidates = []
         for event, vector in zip(events, vectors):
@@ -53,9 +55,11 @@ def semantic_ranker(events):
             norm_a = math.sqrt(math.fsum(float(a) ** 2 for a in query_vector))
             norm_b = math.sqrt(math.fsum(float(b) ** 2 for b in vector))
             distance = 1.0 - dot / (norm_a * norm_b) if norm_a and norm_b else 1.0
-            if distance < 0.8:
-                candidates.append((event, distance))
-        return sorted(candidates, key=lambda item: item[1])[:3]
+            candidates.append((event, distance))
+        return sorted(candidates, key=lambda item: item[1])
+
+    def rank(query, threshold=0.8):
+        return [item for item in distances(query) if item[1] < threshold][:3]
     return rank
 
 
@@ -80,6 +84,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--semantic', action='store_true', help='also run the local embedding model')
     parser.add_argument('--offline', action='store_true', help='use cached model files without network requests')
+    parser.add_argument('--diagnose', action='store_true', help='compare query inputs and distance cutoffs')
     args = parser.parse_args()
     if args.offline:
         os.environ['HF_HUB_OFFLINE'] = '1'
@@ -87,7 +92,7 @@ def main():
     cutoff = fixture['current_turn'] - fixture['recent_window']
     events = [event for event in fixture['events'] if event['turn'] < cutoff]
     systems = [('keyword', lambda query: keyword_rank(query, events))]
-    if args.semantic:
+    if args.semantic or args.diagnose:
         semantic_rank = semantic_ranker(events)
         systems.append(('semantic', lambda query: semantic_rank(
             fixture['recent_history'] + '\nPlayer: ' + query)))
@@ -104,6 +109,21 @@ def main():
                   f'{"PASS" if result["passed"] else "MISS"}')
             for item in result['retrieved']:
                 print(f'    {item["id"]} [{item["score"]}]: {item["summary"]}')
+
+    if args.diagnose:
+        print('\nDiagnostic sweep (same fixture; not a tuned or validated threshold):')
+        for use_history in (False, True):
+            for threshold in (0.4, 0.5, 0.6, 0.7, 0.8):
+                def rank_diagnostic(query):
+                    text = fixture['recent_history'] + '\nPlayer: ' + query if use_history else query
+                    return semantic_rank(text, threshold=threshold)
+
+                results = evaluate(fixture, rank_diagnostic)
+                answerable = [result for result in results if result['expected']]
+                no_label = [result for result in results if not result['expected']]
+                print(f'  {"history + question" if use_history else "question only"}; '
+                      f'cutoff {threshold}: recall@3 {sum(r["passed"] for r in answerable)}/{len(answerable)}; '
+                      f'empty {sum(r["passed"] for r in no_label)}/{len(no_label)}')
 
 
 if __name__ == '__main__':
