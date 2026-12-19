@@ -1,0 +1,28 @@
+{
+  "description": "A small fictional campaign created for retrieval checks; not real gameplay.",
+  "current_turn": 16,
+  "recent_window": 5,
+  "recent_history": "The player travels toward the forest and prepares to enter.",
+  "events": [
+    {"id": "e1", "turn": 1, "summary": "The ranger found a silver key beneath the library clock."},
+    {"id": "e2", "turn": 2, "summary": "The village healer Mara gave the ranger a blue healing potion."},
+    {"id": "e3", "turn": 3, "summary": "A merchant named Ivo offered a map of the ruins for three gold coins."},
+    {"id": "e4", "turn": 4, "summary": "The stone bridge collapsed after the ranger crossed the river."},
+    {"id": "e5", "turn": 5, "summary": "The innkeeper warned that wolves appear near the northern gate at night."},
+    {"id": "e6", "turn": 6, "summary": "A message from the captain asked the ranger to rescue a missing scout."},
+    {"id": "e7", "turn": 7, "summary": "The ranger hid the silver key inside a red leather pouch."},
+    {"id": "e8", "turn": 8, "summary": "An old priest said the temple door opens when the bell rings twice."},
+    {"id": "e9", "turn": 9, "summary": "The ranger traded a loaf of bread for a lantern at the market."},
+    {"id": "e10", "turn": 13, "summary": "The ranger met a fox named Ember at the forest entrance."}
+  ],
+  "questions": [
+    {"id": "q1", "query": "Where was the silver key first found?", "relevant_ids": ["e1"]},
+    {"id": "q2", "query": "Who gave the ranger a healing potion?", "relevant_ids": ["e2"]},
+    {"id": "q3", "query": "How much did the merchant ask for the map?", "relevant_ids": ["e3"]},
+    {"id": "q4", "query": "What happened to the bridge after crossing?", "relevant_ids": ["e4"]},
+    {"id": "q5", "query": "Where did the ranger hide the silver key?", "relevant_ids": ["e7"]},
+    {"id": "q6", "query": "What should happen to open the temple door?", "relevant_ids": ["e8"]},
+    {"id": "q7", "query": "What color was the dragon's crown?", "relevant_ids": []},
+    {"id": "q8", "query": "What was the name of the fox at the forest entrance?", "relevant_ids": [], "note": "Only appears in recent memory; excluded from long-term retrieval."}
+  ]
+}
