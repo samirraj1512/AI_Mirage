@@ -3,7 +3,7 @@
 The goal is to make AI Mirage easy to run, test, explain, and evaluate for SDE and AI/ML roles. Each milestone should have a real implementation and evidence before it is described as an achievement.
 
 1. **Reliability baseline:** deterministic offline tests, correct memory boundaries and save/load state, clean startup, and clear setup instructions. Regression tests now cover memory, campaign isolation, saving, and safety handling; broader coverage remains.
-2. **Reproducible evaluation:** build a small labeled set of narrative recall questions; report retrieval and answer results with a documented baseline, inputs, and limitations. Keep model-judged results separate from deterministic checks.
+2. **Reproducible evaluation:** a local Chroma test now checks one filtering case using fixed vectors. Next, build a small labeled set of narrative recall questions and report retrieval and answer results with a documented baseline, inputs, and limitations. Keep model-judged results separate from deterministic checks.
 3. **Operational robustness:** validate configuration and structured model outputs; handle provider and storage errors explicitly; test recovery and campaign isolation.
 4. **Developer experience:** provide a reproducible environment, automated checks, and a concise architecture walkthrough. Verify a clean installation and document supported versions.
 5. **Portfolio presentation:** publish a concise demo and evidence-backed results only after the corresponding work is complete. Record personal ownership separately from project-level contributions.

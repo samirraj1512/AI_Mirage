@@ -1,8 +1,8 @@
 # AI Mirage – The Dungeon Master Game
 
-**AI Mirage** is an advanced, text-based role-playing game powered by Large Language Models (LLMs). The core of this application is an intelligent memory system designed to overcome the typical limitations of LLMs, enabling long-term narrative consistency and a truly persistent world where character choices have lasting consequences.
+**AI Mirage** is a text-based role-playing game that uses large language models (LLMs) to generate a story. It combines recent conversation summaries with retrieved past events to help the game remember earlier choices.
 
-The system features a **modular architecture** that separates memory management, LLM interaction, and game logic, making it robust and extensible. It leverages a **multi-provider LLM strategy**, using different models for tasks based on their strengths in speed, quality, and context window size.
+The Python code separates memory management, model clients, and game logic. It uses Groq and Google models for different tasks; model availability and API pricing can change.
 
 ---
 
@@ -14,7 +14,7 @@ Run the deterministic, offline regression tests with:
 python -m unittest discover -s tests -v
 ```
 
-These tests use fakes and cover memory boundaries, campaign isolation, save/load behavior, and safety-response handling. They do not evaluate model quality or require API keys.
+Most tests use fakes and cover memory boundaries, campaign isolation, save/load behavior, and safety-response handling. A Chroma integration test uses hand-written vectors and runs when `chromadb` is installed; otherwise it is skipped. These tests do not evaluate model quality or require API keys.
 
 Historical gameplay and summary snapshots are available in `test_results/`. They are examples, not a reproducible benchmark or proof of accuracy.
 
@@ -29,8 +29,8 @@ Here is a guide to the most important files found inside `test_results/`:
     -   **What it shows:** LLM-based pass/fail judgments and explanations, which should be checked independently.
 
 -   **`terminal_text.txt`**
-    -   **What it is:** A full transcript of an interactive game session, showing the text exactly as it appears in the terminal.
-    -   **What it shows:** The player's inputs, the rich narrative responses from the AI DM, and the step-by-step flow of a story. This demonstrates the creative and interactive quality of the game.
+    -   **What it is:** A historical terminal excerpt from an automated test run.
+    -   **What it shows:** Examples of the tester's setup, gameplay steps, and reported outcomes.
 
 -   **`short_term_test_summary.txt`** and **`long_term_test_summary.txt`**
     -   **What they are:** These files are snapshots of the game's master recursive summary, captured at the end of the short-term and long-term automated tests, respectively.
@@ -50,13 +50,13 @@ This project is an intelligent narrative system that combines creativity with co
 ## Core Features
 
 ### Hybrid Memory System
-Implements a dual-memory architecture to ensure both short-term conversational flow (**Working Memory**) and long-term plot consistency (**Persistent Memory**).
+Combines recent conversation (**Working Memory**) and stored events (**Persistent Memory**) to provide context for the next turn. Retrieval and summaries can still miss details.
 
 ### Summarized Working Memory
-Uses an LLM to create token-efficient summaries of the most recent turns (≈5 turns).
+Uses an LLM to summarize the most recent turns (the default window is five).
 
 ### RAG-Powered Persistent Memory
-A **Retrieval-Augmented Generation (RAG)** system using **ChromaDB** stores and retrieves key events from the entire history of the adventure (≈30 turns).
+A **Retrieval-Augmented Generation (RAG)** system using **ChromaDB** stores extracted events and retrieves relevant candidates from the adventure's history.
 
 ### Dynamic NPC Memory (Bonus Feature)
 Characters (NPCs) have their own dedicated memory, allowing them to recall prior interactions and evolve accordingly. This is powered by an **LLM-based entity resolution system**.
@@ -65,16 +65,16 @@ Characters (NPCs) have their own dedicated memory, allowing them to recall prior
 The system dynamically analyzes the narrative to identify, track, and reference player quests.
 
 ### Multi-Provider LLM Core
-Intelligently routes tasks to the best-suited LLM API for optimal performance:
+Uses different model APIs for different tasks:
 
-- **Groq API:** Used for high-speed tasks like gameplay generation, safety checks, and structured data extraction (Llama 3.1, Llama Guard).  
-- **Google Gemini API:** Used for high-context tasks like recursive summarization (Gemini 1.5 Pro).
+- **Groq API:** Gameplay generation, safety checks, and structured data extraction.
+- **Google Gemini API:** Recursive narrative summarization.
 
 ### Content Safety
-Integrates a guard model to check both player input and AI-generated output, ensuring a safe and appropriate conversational experience.
+Uses a guard model to check player input and generated output. A model-based check can make mistakes and is not a guarantee of safety.
 
 ### Save/Load System
-Players can save their adventure at any time and resume it later, ensuring continuity across multiple sessions.
+The game saves state after turns and when the player quits to the main menu, and can load a saved adventure later.
 
 ### Automated QA Suite
 Includes an `automated_tester.py` script that uses an LLM-powered "Test Conductor" to automatically validate the AI DM's memory and features against the project's evaluation criteria.
@@ -83,7 +83,7 @@ Includes an `automated_tester.py` script that uses an LLM-powered "Test Conducto
 
 ## Technology Stack
 
-- **Backend:** Python 3.10+  
+- **Backend:** Python (offline tests run locally with Python 3.11)
 - **LLM APIs:** Groq, Google AI (Gemini)  
 - **Vector Database:** ChromaDB  
 - **Embeddings:** sentence-transformers  

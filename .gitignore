@@ -4,6 +4,7 @@
 
 # Virtual Environment
 venv/
+.venv/
 
 # Python cache and compiled files
 __pycache__/
