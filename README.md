@@ -14,7 +14,7 @@ Run the deterministic, offline regression tests with:
 python -m unittest discover -s tests -v
 ```
 
-These tests use fakes and cover the recent-memory retrieval boundary and save/load turn restoration. They do not evaluate LLM response quality or require API keys. See [TEACHING.md](./TEACHING.md) for the memory flow, trade-offs, and interview notes.
+These tests use fakes and cover the recent-memory retrieval boundary and save/load turn restoration. They do not evaluate LLM response quality or require API keys.
 
 Historical gameplay and summary snapshots are available in `test_results/`. They are examples, not a reproducible benchmark or proof of accuracy.
 
