@@ -103,16 +103,18 @@ class MemoryManager:
 
         self.logger.info("Retrieving relevant events from persistent memory...")
         
-        # 1. Retrieve MORE documents than needed (e.g., 10) to have a larger pool to filter from.
+        # Restrict candidates before the nearest-neighbor limit so recent events
+        # cannot crowd older events out of the result set.
+        window_start_boundary = current_turn - self.short_term_window
         initial_retrieval = self.persistent_memory.retrieve_relevant_events(
             query_text=augmented_query, 
-            n_results=10
+            n_results=10,
+            older_than_turn=window_start_boundary,
         )
 
         # 2. Filter out events that are too recent (i.e., within the short-term window).
         # We check if the event's turn is older than the start of our working memory window.
         filtered_events = []
-        window_start_boundary = current_turn - self.short_term_window
         for event in initial_retrieval:
             event_turn = event.get('turn')
             if event_turn is not None and event_turn < window_start_boundary:

@@ -87,16 +87,19 @@ class PersistentMemory:
         )
         self.event_logger.info("Added event ID '%s' to RAG store. Data: %s", event_id, json.dumps(event_data))
 
-    def retrieve_relevant_events(self, query_text: str, n_results: int = 4, distance_threshold: float = 0.8) -> list:
+    def retrieve_relevant_events(self, query_text: str, n_results: int = 4, distance_threshold: float = 0.8, older_than_turn: int = None) -> list:
         """
         Retrieves the top N most semantically similar events from the vector store and logs the process.
         """
         self.event_logger.info("Retrieving up to %d events for query: '%s'", n_results, query_text)
-        results = self.event_collection.query(
-            query_texts=[query_text],
-            n_results=n_results,
-            include=["metadatas", "distances"]
-        )
+        query_options = {
+            "query_texts": [query_text],
+            "n_results": n_results,
+            "include": ["metadatas", "distances"],
+        }
+        if older_than_turn is not None:
+            query_options["where"] = {"turn": {"$lt": older_than_turn}}
+        results = self.event_collection.query(**query_options)
 
         metadatas_list = results.get('metadatas', [[]])[0]
         distances_list = results.get('distances', [[]])[0]

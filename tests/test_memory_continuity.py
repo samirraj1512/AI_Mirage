@@ -26,6 +26,51 @@ def stub_module(name, **attributes):
 
 
 class MemoryContinuityTests(unittest.TestCase):
+    def test_recent_candidates_do_not_crowd_out_older_events(self):
+        chroma = stub_module('chromadb')
+        chroma_utils = stub_module('chromadb.utils', embedding_functions=object())
+        persistent_module = import_with_stubs('memory.persistent_memory', {
+            'chromadb': chroma,
+            'chromadb.utils': chroma_utils,
+            'sentence_transformers': stub_module('sentence_transformers', SentenceTransformer=object),
+            'pandas': stub_module('pandas'),
+        })
+
+        class RankedCollection:
+            def __init__(self):
+                self.options = None
+                self.events = ([{'turn': 19, 'summary': f'recent {i}'} for i in range(10)]
+                               + [{'turn': 4, 'summary': 'older clue'}])
+
+            def query(self, **options):
+                self.options = options
+                cutoff = options['where']['turn']['$lt']
+                matches = [event.copy() for event in self.events if event['turn'] < cutoff]
+                matches = matches[:options['n_results']]
+                return {'metadatas': [matches], 'distances': [[0.2] * len(matches)]}
+
+        persistent = persistent_module.PersistentMemory.__new__(persistent_module.PersistentMemory)
+        persistent.event_logger = Mock()
+        persistent.event_collection = RankedCollection()
+        persistent.read_summary = Mock(return_value='story summary')
+        manager_module = import_with_stubs('memory.memory_manager', {
+            'memory.persistent_memory': persistent_module,
+        })
+        manager = manager_module.MemoryManager.__new__(manager_module.MemoryManager)
+        manager.logger = Mock()
+        manager.turn_count = 20
+        manager.short_term_window = 5
+        manager.working_memory = Mock(history=deque(range(5)))
+        manager.working_memory.get_summarized_history.return_value = 'recent history'
+        manager.persistent_memory = persistent
+
+        result = manager.get_context_for_prompt('where is the clue?')
+
+        self.assertEqual(result['relevant_events'], [{'turn': 4, 'summary': 'older clue'}])
+        self.assertEqual(persistent.event_collection.options['where'], {'turn': {'$lt': 15}})
+        self.assertEqual(persistent.event_collection.options['query_texts'],
+                         ['recent history\nPlayer: where is the clue?'])
+
     def test_save_preserves_previous_state_on_write_or_replace_failure(self):
         module = import_with_stubs('core.game_loop', {
             'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=object),
