@@ -26,6 +26,47 @@ def stub_module(name, **attributes):
 
 
 class MemoryContinuityTests(unittest.TestCase):
+    def test_unsafe_generated_response_is_saved_without_extracted_events(self):
+        module = import_with_stubs('core.game_loop', {
+            'memory.memory_manager': stub_module('memory.memory_manager', MemoryManager=object),
+            'llm.groq_client': stub_module('llm.groq_client', GroqClient=object),
+            'llm.google_client': stub_module('llm.google_client', GoogleClient=object),
+            'dotenv': stub_module('dotenv', load_dotenv=lambda: None),
+        })
+        game = module.GameLoop.__new__(module.GameLoop)
+        game.logger = logging.getLogger('test.game')
+        game.turn_count = 1
+        game.persona = 'hero'
+        game.quest_log = {}
+        game.memory = Mock()
+        game.memory.get_context_for_prompt.return_value = {
+            'narrative_summary': '', 'relevant_events': [], 'recent_history': '',
+        }
+        game.memory.persistent_memory.get_all_known_npcs.return_value = []
+        game.groq_llm = Mock()
+        game.groq_llm.generate.return_value = 'unsafe output'
+        game._start_new_game = Mock(return_value=True)
+        game._check_safety = Mock(side_effect=[True, False])
+        game._identify_npc_in_context = Mock(return_value=None)
+        game._extract_events_from_turn = Mock()
+        game._extract_npc_interactions_from_turn = Mock()
+        game._analyze_and_update_quests = Mock()
+        game._update_summary_if_needed = Mock()
+        game._save_game_state = Mock()
+
+        with patch('builtins.input', side_effect=['1', 'look', 'quit', '3']), \
+                patch.object(module, 'assemble_prompt', return_value='prompt'):
+            game.run()
+
+        game.memory.add_turn_to_memory.assert_called_once_with(
+            'look',
+            'My apologies, I seem to have lost my train of thought. Could you repeat your action?',
+            [], [],
+        )
+        game._extract_events_from_turn.assert_not_called()
+        game._extract_npc_interactions_from_turn.assert_not_called()
+        self.assertEqual(game.turn_count, 2)
+
     def test_long_term_excludes_all_turns_still_in_recent_window(self):
         module = import_with_stubs('memory.memory_manager', {
             'memory.persistent_memory': stub_module('memory.persistent_memory', PersistentMemory=object),

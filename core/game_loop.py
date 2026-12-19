@@ -755,7 +755,8 @@ Respond ONLY with the new, updated summary text. Do not add any conversational f
                     dm_output = "My apologies, I seem to have lost my train of thought. Could you repeat your action?"
                     print(f"\nDM: {dm_output}\n")
                     # We still save a basic turn to memory to avoid breaking continuity
-                    events_list = [], npc_interactions = []
+                    events_list = []
+                    npc_interactions = []
                 else:
                     # If the output is safe, print it and extract events normally.
                     print(f"\nDM: {dm_output}\n")
